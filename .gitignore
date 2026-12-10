@@ -1,0 +1,19 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets (you'll need this when you add the LLM API key in Stage 6)
+.env
+
+# Local database (Stage 3)
+*.db
+*.sqlite3
+
+# Editor/OS
+.vscode/
+.DS_Store
