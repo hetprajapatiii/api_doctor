@@ -48,4 +48,4 @@ if __name__ == "__main__":
             print("Saved:", record.id, record.status, record.status_code, record.response_time_ms)
 
         total = len(session.scalars(select(CheckRecord)).all())
-        print("Total rows:", total)
+        print("Total rows: ", total)
