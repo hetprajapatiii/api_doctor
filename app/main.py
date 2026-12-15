@@ -1,6 +1,10 @@
-from app.schemas import CheckResult
+from app.schemas import CheckResult,CheckRecordOut
 from app.services.monitor import check_api
 from fastapi import FastAPI
+from app.database.crud import save_check, get_history
+from app.database.db import SessionLocal, init_db
+
+init_db()
 
 app = FastAPI(title = "API Doctor",
               description="An API monitering and diagnostic tool",
@@ -22,4 +26,12 @@ def health_check():
 
 @app.get("/check", response_model=CheckResult)
 async def check(url: str):
-    return await check_api(url)
+    result = await check_api(url)
+    with SessionLocal() as session:
+        save_check(session,result)
+    return result
+
+@app.get("/history", response_model=list[CheckRecordOut])
+def history(limit: int = 20):
+    with SessionLocal() as session:
+        return get_history(session, limit)

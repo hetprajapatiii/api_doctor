@@ -17,3 +17,9 @@ __pycache__/
 # Editor/OS
 .vscode/
 .DS_Store
+
+# Test cache (Stage 6 onwards, when we add tests)
+.pytest_cache/
+
+# Keep the example env file, ignore the real one
+!.env.example

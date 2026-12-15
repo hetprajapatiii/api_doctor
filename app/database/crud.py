@@ -20,6 +20,13 @@ def save_check(session: Session, result: dict) -> CheckRecord:
     session.refresh(record)
     return record
 
+def get_history(session: Session, limit: int = 20) -> list[CheckRecord]:
+    query = (
+        select(CheckRecord)
+        .order_by(CheckRecord.checked_at.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(query).all())
 
 if __name__ == "__main__":
     import asyncio
