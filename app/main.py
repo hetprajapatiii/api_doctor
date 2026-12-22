@@ -3,6 +3,7 @@ from app.services.monitor import check_api
 from fastapi import FastAPI
 from app.database.crud import save_check, get_history
 from app.database.db import SessionLocal, init_db
+from app.services.analytics import load_checks, latency_stats, failure_rates
 
 init_db()
 
@@ -35,3 +36,12 @@ async def check(url: str):
 def history(limit: int = 20):
     with SessionLocal() as session:
         return get_history(session, limit)
+
+@app.get("/stats")
+def stats():
+    with SessionLocal() as session:
+        df = load_checks(session)
+    return {
+        "latency": latency_stats(df).to_dict(orient="records"),
+        "failure_rates": failure_rates(df).to_dict(orient="records"),
+    }

@@ -38,6 +38,18 @@ def latency_stats(df: pd.DataFrame) -> pd.DataFrame:
         .reset_index()
     )
 
+def failure_rates(df: pd.DataFrame) -> pd.DataFrame:
+    sent = df[df["status"] != "invalid_url"]
+    sent = sent.assign(failed=sent["status"] != "up")
+    return sent.groupby("url")["failed"].mean().reset_index(name="failure_rate")
+
+def latency_trend(df: pd.DataFrame) -> pd.DataFrame:
+    ok = df[df["status"] == "up"].sort_values("checked_at")
+    ok["rolling_avg"] = ok.groupby("url")["response_time_ms"].transform(
+        lambda s: s.rolling(3).mean()
+    )
+    return ok[["url", "checked_at", "response_time_ms", "rolling_avg"]]
+
 if __name__ == "__main__":
     from app.database.db import SessionLocal
 
@@ -51,3 +63,7 @@ if __name__ == "__main__":
     print(df.groupby("status").size())
     print()
     print(latency_stats(df))
+    print()
+    print(failure_rates(df))
+    print()
+    print(latency_trend(df))
