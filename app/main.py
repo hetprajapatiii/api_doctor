@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from app.database.crud import save_check, get_history
 from app.database.db import SessionLocal, init_db
 from app.services.analytics import load_checks, latency_stats, failure_rates
+from app.ml.anomaly_detector import detect_anomalies
 
 init_db()
 
@@ -44,4 +45,12 @@ def stats():
     return {
         "latency": latency_stats(df).to_dict(orient="records"),
         "failure_rates": failure_rates(df).to_dict(orient="records"),
+    }
+
+@app.get("/anomalies")
+def check_anomalies():
+    with SessionLocal() as session:
+        df = load_checks(session)
+    return{
+        "anomalies" : detect_anomalies(df).to_dict(orient="records")
     }
