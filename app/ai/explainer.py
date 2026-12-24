@@ -1,0 +1,43 @@
+import os
+from dotenv import load_dotenv
+from openai import OpenAI
+from openai import OpenAIError
+from urllib.parse import urlsplit
+
+load_dotenv()
+
+api_key = os.getenv("LLM_API_KEY")
+base_url = os.getenv("LLM_BASE_URL")
+model = os.getenv("LLM_MODEL")
+
+def clean_url(url:str)->str:
+    parts = urlsplit(url)
+    host = parts.netloc.split("@")[-1]
+    clean = f"{parts.scheme}://{host}{parts.path}"
+    return clean
+
+def build_prompt(result:dict)->str:
+    return(
+        "An API check failed. Explain the likely cause in simple words "
+        "and suggest 2 things to try.\n"
+        f"URL: {clean_url(result['url'])}\n"
+        f"Status: {result['status']}\n"
+        f"HTTP code: {result['status_code']}\n"
+        f"Error: {result['error']}"
+    )
+
+def explain(result:dict)->str:
+    try:
+        client = OpenAI(api_key=api_key,base_url=base_url,timeout=30)
+        response = client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": build_prompt(result)}],
+        )
+        return response.choices[0].message.content
+    except OpenAIError as e:
+        return f"Could not diagonise api: {e}"
+if __name__=="__main__":
+    result = {"url": "hello", "status": "http_error","status_code": 500, "error": None}
+
+    print(explain(result))
+    print(build_prompt(result))
