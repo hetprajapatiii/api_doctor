@@ -4,12 +4,6 @@ from openai import OpenAI
 from openai import OpenAIError
 from urllib.parse import urlsplit
 
-load_dotenv()
-
-api_key = os.getenv("LLM_API_KEY")
-base_url = os.getenv("LLM_BASE_URL")
-model = os.getenv("LLM_MODEL")
-
 def clean_url(url:str)->str:
     parts = urlsplit(url)
     host = parts.netloc.split("@")[-1]
@@ -27,10 +21,13 @@ def build_prompt(result:dict)->str:
     )
 
 def explain(result:dict)->str:
+    # Read .env on every call, so edits apply without restarting Streamlit
+    load_dotenv(override=True)
     try:
-        client = OpenAI(api_key=api_key,base_url=base_url,timeout=30)
+        client = OpenAI(api_key=os.getenv("LLM_API_KEY"),
+                        base_url=os.getenv("LLM_BASE_URL"),timeout=30)
         response = client.chat.completions.create(
-            model=model,
+            model=os.getenv("LLM_MODEL"),
             messages=[{"role": "user", "content": build_prompt(result)}],
         )
         return response.choices[0].message.content
