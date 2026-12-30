@@ -11,7 +11,7 @@ Python does the monitoring and anomaly detection using measured data. The LLM on
 - **History** of checks in SQLite, with timestamps in IST (UTC+5:30)
 - **Analytics** per URL: mean, median, 95th percentile and failure rate (Pandas)
 - **Slowdown detection** with Isolation Forest (scikit-learn)
-- **AI explanations** for failed checks on the dashboard
+- **AI explanations** for failed checks, on the dashboard and through the `/explain` endpoint
 - **Streamlit dashboard** with charts, alerts, history, and light and dark mode
 - **REST API** built with FastAPI
 
@@ -22,7 +22,7 @@ URL -> validate -> HTTP GET (timed) -> classify -> save to SQLite
                                                         |
                         analytics, slowdown detection <-+-> FastAPI and dashboard
 
-failed check on the dashboard -> LLM explanation
+failed check (dashboard or /explain) -> LLM explanation
 ```
 
 ## Setup

@@ -13,7 +13,14 @@ def is_valid_url(url:str) -> bool:
     parsed = urlparse(url)
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
+def normalize_url(url:str)-> str:
+    parsed = urlparse(url)
+    if parsed.path =="/":
+        url = parsed._replace(path="").geturl()
+    return url
+
 async def check_api(url: str, timeout:float=10.0) -> dict:
+    url = normalize_url(url)
     result ={
         "url":url,
         "status":None,
