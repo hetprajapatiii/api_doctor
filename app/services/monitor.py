@@ -1,9 +1,12 @@
 import asyncio
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import httpx
+
+# India Standard Time is UTC+5:30 all year
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def is_valid_url(url:str) -> bool:
@@ -17,7 +20,7 @@ async def check_api(url: str, timeout:float=10.0) -> dict:
         "status_code":None,
         "response_time_ms":None,
         "error":None,
-        "checked_at": datetime.now(timezone.utc).isoformat()  # noqa: UP017
+        "checked_at": datetime.now(IST).isoformat()
     }
 
     if not is_valid_url(url):

@@ -2,6 +2,7 @@ from html import escape
 
 import asyncio
 
+from app.database.crud import save_check
 from app.services.monitor import check_api
 from app.ai.explainer import explain
 import altair as alt
@@ -64,7 +65,7 @@ def latency_chart(data):
                 axis=alt.Axis(tickMinStep=1, grid=False)),
         y=alt.Y("response_time_ms:Q", title="ms"),
         tooltip=[
-            alt.Tooltip("checked_at:T", title="Checked (UTC)",
+            alt.Tooltip("checked_at:T", title="Checked (IST)",
                         format="%d %b %Y, %H:%M:%S"),
             alt.Tooltip("response_time_ms:Q", title="Response (ms)", format=".2f"),
             alt.Tooltip("result:N", title="Result"),
@@ -94,18 +95,20 @@ with st.container(horizontal=True, horizontal_alignment="right"):
         set_theme(not DARK_MODE)
         st.rerun()  # the new theme is sent at the start of the next run
 
-url = st.text_input("URL daal idhar")
+init_db()
+url = st.text_input("URL to check")
 if st.button("Check"):
     result = asyncio.run(check_api(url))
+    with SessionLocal() as session:
+        save_check(session,result)
     if result["status"] == "up":
-        st.success("yayyyy")
+        st.success("API is up")
     elif result["status"] == "invalid_url":
         st.warning(result["error"])
     else:
         st.error(result["status"])
         st.write(explain(result))
 
-init_db()
 with SessionLocal() as session:
     df = load_checks(session)
 
@@ -118,7 +121,7 @@ latest = df["checked_at"].max()
 st.markdown(
     f'<div class="hero"><h1>🩺 API Doctor</h1>'
     f"<p>Monitoring {df['url'].nunique()} URLs. "
-    f"Last check: {escape(latest.strftime('%d %b %Y, %H:%M'))} UTC</p></div>",
+    f"Last check: {escape(latest.strftime('%d %b %Y, %H:%M'))} IST</p></div>",
     unsafe_allow_html=True,
 )
 
@@ -181,7 +184,7 @@ with alerts:
             column_config={
                 "url": "URL",
                 "checked_at": st.column_config.DatetimeColumn(
-                    "Checked (UTC)", format="DD MMM YYYY, HH:mm:ss"),
+                    "Checked (IST)", format="DD MMM YYYY, HH:mm:ss"),
                 "response_time_ms": st.column_config.NumberColumn(
                     "Response (ms)", format="%.2f"),
             },
@@ -214,6 +217,6 @@ with history:
             "response_time_ms": st.column_config.NumberColumn(
                 "Response (ms)", format="%.2f"),
             "checked_at": st.column_config.DatetimeColumn(
-                "Checked (UTC)", format="DD MMM YYYY, HH:mm:ss"),
+                "Checked (IST)", format="DD MMM YYYY, HH:mm:ss"),
         },
     )

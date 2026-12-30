@@ -5,18 +5,20 @@ from app.database.crud import save_check, get_history
 from app.database.db import SessionLocal, init_db
 from app.services.analytics import load_checks, latency_stats, failure_rates
 from app.ml.anomaly_detector import detect_anomalies
+from app.ai.explainer  import explain
+import asyncio
 
 init_db()
 
 app = FastAPI(title = "API Doctor",
-              description="An API monitering and diagnostic tool",
+              description="An API monitoring and diagnostic tool",
               version = "1.0.0"
 )
 
 @app.get("/")
 def home():
     return{
-        "message": "Welcome to API doctor",
+        "message": "Welcome to API Doctor",
         "status": "running"
     }
 
@@ -54,3 +56,12 @@ def check_anomalies():
     return{
         "anomalies" : detect_anomalies(df).to_dict(orient="records")
     }
+
+@app.get("/explain")
+async def explainer(url:str):
+    result = await check_api(url)
+    explanation = None
+    if result["status"] not in ["up", "invalid_url"]:
+        explanation = await asyncio.to_thread(explain, result)
+
+    return {"result": result, "explanation": explanation}
