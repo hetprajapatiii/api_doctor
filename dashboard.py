@@ -101,13 +101,22 @@ if st.button("Check"):
     result = asyncio.run(check_api(url))
     with SessionLocal() as session:
         save_check(session,result)
+    explanation = None
+    if result["status"] not in ["up", "invalid_url"]:
+        explanation = explain(result)
+    # session_state survives reruns; ordinary variables don't
+    st.session_state["last_check"] = (result, explanation)
+
+if "last_check" in st.session_state:
+    result, explanation = st.session_state["last_check"]
+    st.caption(f"Last result for {result['url']}")
     if result["status"] == "up":
         st.success("API is up")
     elif result["status"] == "invalid_url":
         st.warning(result["error"])
     else:
         st.error(result["status"])
-        st.write(explain(result))
+        st.write(explanation)
 
 with SessionLocal() as session:
     df = load_checks(session)
