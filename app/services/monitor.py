@@ -1,3 +1,5 @@
+import ipaddress
+import socket
 import asyncio
 import time
 from datetime import datetime, timedelta, timezone
@@ -12,6 +14,11 @@ IST = timezone(timedelta(hours=5, minutes=30))
 def is_valid_url(url:str) -> bool:
     parsed = urlparse(url)
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+def is_public_url(url: str) -> bool:
+    host = urlparse(url).hostname
+    results = socket.getaddrinfo(host, None)
+    return all(ipaddress.ip_address(item[4][0]).is_global for item in results)
 
 def normalize_url(url:str)-> str:
     parsed = urlparse(url)
@@ -33,6 +40,18 @@ async def check_api(url: str, timeout:float=10.0) -> dict:
     if not is_valid_url(url):
         result["status"] = "invalid_url"
         result["error"] = "URL must start with http:// or https:// and include a domain"
+        return result
+
+    try:
+        public = is_public_url(url)
+    except (socket.gaierror, UnicodeError):
+        result["status"] = "connection_error"
+        result["error"] = "Could not find this domain"
+        return result
+
+    if not public:
+        result["status"] = "invalid_url"
+        result["error"] = "Local and private network addresses are not allowed"
         return result
     
     async with httpx.AsyncClient(timeout=timeout) as client:

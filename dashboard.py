@@ -9,7 +9,7 @@ import altair as alt
 import streamlit as st
 
 from app.database.db import SessionLocal, init_db
-from app.ml.anomaly_detector import MIN_SAMPLES, detect_anomalies
+from app.ml.anomaly_detector import detect_anomalies
 from app.services.analytics import failure_rates, latency_stats, load_checks
 
 STATUS_LABELS = {
