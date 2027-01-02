@@ -1,12 +1,20 @@
 [theme]
-base = "light"
+baseRadius = "0.8rem"
+showWidgetBorder = true
+
+[theme.light]
 primaryColor = "#3f8f4f"
 backgroundColor = "#faf8f1"
 secondaryBackgroundColor = "#eaf4e4"
 textColor = "#1f2a22"
 borderColor = "#d5e6cd"
-baseRadius = "0.8rem"
-showWidgetBorder = true
+
+[theme.dark]
+primaryColor = "#6fbf7f"
+backgroundColor = "#121a14"
+secondaryBackgroundColor = "#1d2a20"
+textColor = "#eef3ea"
+borderColor = "#2f4234"
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"

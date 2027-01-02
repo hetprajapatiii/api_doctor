@@ -1,12 +1,13 @@
 from app.schemas import CheckResult,CheckRecordOut
 from app.services.monitor import check_api
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from app.database.crud import save_check, get_history
 from app.database.db import SessionLocal, init_db
 from app.services.analytics import load_checks, latency_stats, failure_rates
 from app.ml.anomaly_detector import detect_anomalies
 from app.ai.explainer  import explain
 import asyncio
+from typing import Annotated
 
 init_db()
 
@@ -36,7 +37,7 @@ async def check(url: str):
     return result
 
 @app.get("/history", response_model=list[CheckRecordOut])
-def history(limit: int = 20):
+def history(limit: Annotated[int, Query(ge=1, le=100)] = 20):
     with SessionLocal() as session:
         return get_history(session, limit)
 

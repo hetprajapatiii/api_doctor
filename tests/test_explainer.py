@@ -43,4 +43,4 @@ def test_explain_returns_error(monkeypatch):
     
     answer = explainer.explain(result)
     
-    assert answer == "Could not diagnose API: No internet"
+    assert answer == "Could not diagnose API."

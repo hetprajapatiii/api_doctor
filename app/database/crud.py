@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 from app.database.models import CheckRecord
 
 
-def save_check(session: Session, result: dict) -> CheckRecord:
+def save_check(session: Session, result: dict) -> CheckRecord | None:
+    if result["status"] == "invalid_url":
+        return None
     record = CheckRecord(
         url=result["url"],
         status=result["status"],

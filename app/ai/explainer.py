@@ -3,6 +3,9 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from openai import OpenAIError
 from urllib.parse import urlsplit
+import logging
+
+logger = logging.getLogger(__name__)
 
 def clean_url(url:str)->str:
     parts = urlsplit(url)
@@ -34,7 +37,8 @@ def explain(result:dict)->str:
         )
         return response.choices[0].message.content
     except OpenAIError as e:
-        return f"Could not diagnose API: {e}"
+        logger.exception("LLM explanation failed")
+        return f"Could not diagnose API."
 if __name__=="__main__":
     result = {"url": "hello", "status": "http_error","status_code": 500, "error": True}
 

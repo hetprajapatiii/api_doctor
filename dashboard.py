@@ -1,17 +1,35 @@
 from html import escape
 
 import asyncio
-
+import random
 from app.database.crud import save_check
 from app.services.monitor import check_api
 from app.ai.explainer import explain
 import altair as alt
 import streamlit as st
-from streamlit import config
 
 from app.database.db import SessionLocal, init_db
 from app.ml.anomaly_detector import MIN_SAMPLES, detect_anomalies
 from app.services.analytics import failure_rates, latency_stats, load_checks
+
+STATUS_LABELS = {
+    "up": "Online",
+    "http_error": "Server returned an error",
+    "timeout":"Took too long to respond",
+    "connection_error": "Could not connect",
+    "request_error": "Request failed",
+    "invalid_url": "Please enter a valid URL"
+}
+
+spinner_messages = [
+    "Doctor is putting on gloves...",
+    "Please remain calm, patient.",
+    "The doctor is thinking...",
+    "Paging Dr. Python...",
+    "Consulting the senior surgeon...",
+    "Performing digital surgery...",
+    "Your API is in good hands."
+]
 
 # Colours for each mode
 LIGHT = {
@@ -25,34 +43,22 @@ DARK = {
     "line": "#7fcf8e", "alert": "#f08a4b", "hero_from": "#21372a", "hero_to": "#18251d",
 }
 
-
-def set_theme(dark: bool) -> None:
-    """Switch Streamlit's own theme. It applies to everyone using this server."""
-    colors = DARK if dark else LIGHT
-    config.set_option("theme.base", "dark" if dark else "light")
-    config.set_option("theme.primaryColor", colors["primary"])
-    config.set_option("theme.backgroundColor", colors["page"])
-    config.set_option("theme.secondaryBackgroundColor", colors["panel"])
-    config.set_option("theme.textColor", colors["ink"])
-    config.set_option("theme.borderColor", colors["border"])
-
-
-DARK_MODE = config.get_option("theme.base") == "dark"
+DARK_MODE = st.context.theme.type == "dark"
 C = DARK if DARK_MODE else LIGHT
 
-STYLE = f"""
+STYLE = """
 <style>
-.block-container {{max-width: 1150px; padding-top: 2.5rem;}}
-.hero {{background: linear-gradient(120deg, {C["hero_from"]}, {C["hero_to"]});
-        border: 1px solid {C["border"]}; border-radius: 18px;
-        padding: 1.6rem 1.8rem; margin-bottom: 1.2rem;}}
-.hero h1 {{margin: 0; padding: 0; font-size: 2rem; color: {C["ink"]};}}
-.hero p {{margin: .35rem 0 0; color: {C["muted"]};}}
-[data-testid="stMetric"] {{background: {C["card"]}; border: 1px solid {C["border"]};
-        border-radius: 14px; padding: 1rem 1.2rem;}}
+.block-container {max-width: 1150px; padding-top: 2.5rem;}
+.hero {background: rgba(63, 143, 79, 0.12);
+       border: 1px solid rgba(63, 143, 79, 0.35); border-radius: 18px;
+       padding: 1.6rem 1.8rem; margin-bottom: 1.2rem;}
+.hero h1 {margin: 0; padding: 0; font-size: 2rem;}
+.hero p {margin: .35rem 0 0; opacity: 0.7;}
+[data-testid="stMetric"] {background: rgba(63, 143, 79, 0.06);
+       border: 1px solid rgba(63, 143, 79, 0.35);
+       border-radius: 14px; padding: 1rem 1.2rem;}
 </style>
 """
-
 
 def short_name(url: str) -> str:
     return url.removeprefix("https://").removeprefix("http://")
@@ -90,32 +96,32 @@ def latency_chart(data):
 st.set_page_config(page_title="API Doctor", page_icon="🩺", layout="wide")
 st.markdown(STYLE, unsafe_allow_html=True)
 
-with st.container(horizontal=True, horizontal_alignment="right"):
-    if st.button("☀️ Light mode" if DARK_MODE else "🌙 Dark mode"):
-        set_theme(not DARK_MODE)
-        st.rerun()  # the new theme is sent at the start of the next run
-
 init_db()
 url = st.text_input("URL to check")
 if st.button("Check"):
-    result = asyncio.run(check_api(url))
-    with SessionLocal() as session:
-        save_check(session,result)
-    explanation = None
-    if result["status"] not in ["up", "invalid_url"]:
-        explanation = explain(result)
-    # session_state survives reruns; ordinary variables don't
-    st.session_state["last_check"] = (result, explanation)
+    if not url.strip():
+        st.warning("Please enter a URL")
+        st.session_state.pop("last_check", None)
+    else:
+        with st.spinner(random.choice(spinner_messages)):
+            result = asyncio.run(check_api(url))
+            with SessionLocal() as session:
+                save_check(session,result)
+            explanation = None
+            if result["status"] not in ["up", "invalid_url"]:
+                explanation = explain(result)
+            # session_state survives reruns; ordinary variables don't
+            st.session_state["last_check"] = (result, explanation)
 
 if "last_check" in st.session_state:
     result, explanation = st.session_state["last_check"]
-    st.caption(f"Last result for {result['url']}")
+    st.caption(f"Last result for: {result['url']}")
     if result["status"] == "up":
-        st.success("API is up")
+        st.success("API is Working")
     elif result["status"] == "invalid_url":
         st.warning(result["error"])
     else:
-        st.error(result["status"])
+        st.error(STATUS_LABELS[result["status"]])
         st.write(explanation)
 
 with SessionLocal() as session:
@@ -123,7 +129,7 @@ with SessionLocal() as session:
 
 if df.empty:
     st.title("API Doctor")
-    st.info("No checks saved yet. Run: python -m app.services.collector")
+    st.info("No checks saved yet.")
     st.stop()
 
 latest = df["checked_at"].max()
@@ -155,7 +161,7 @@ c4.metric("Slowdowns", len(slowdowns))
 c5.metric("Median response",
           f"{ok['response_time_ms'].median():.0f} ms" if len(ok) else "–")
 
-overview, alerts, history = st.tabs(["📈 Response times", "⚠️ Alerts", "🗂️ History"])
+history, overview, alerts = st.tabs(["🗂️ History", "📈 Response times", "⚠️ Alerts"])
 
 with overview:
     if ok.empty:
@@ -182,8 +188,6 @@ with overview:
 
 with alerts:
     st.subheader("Slowdown alerts")
-    st.caption(f"Found by Isolation Forest, for URLs with at least {MIN_SAMPLES} "
-               "successful checks. Only values above 1.5 × the median count.")
     if slowdowns.empty:
         st.success("No slowdowns found.")
     else:
@@ -215,11 +219,12 @@ with alerts:
         )
 
 with history:
+    table = shown.assign(status=shown["status"].map(STATUS_LABELS))
     st.dataframe(
-        shown.sort_values("checked_at", ascending=False),
+        table.sort_values("checked_at", ascending=False),
         hide_index=True, width="stretch",
         column_config={
-            "id": "ID",
+            "id": None,
             "url": "URL",
             "status": "Status",
             "status_code": st.column_config.NumberColumn("Code", format="%d"),
